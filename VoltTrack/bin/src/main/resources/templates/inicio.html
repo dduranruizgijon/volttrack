@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="VoltTrack: registra tus recargas, calcula costes y visualiza tu consumo de energía.">
+    <title>VoltTrack | Tu energía, bajo control</title>
+    <link rel="stylesheet" th:href="@{/css/estilos.css}">
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+<div class="pagina">
+    <header class="cabecera">
+        <a class="marca" th:href="@{/}" aria-label="VoltTrack, volver al inicio">
+            <span class="marca-icono">ϟ</span>
+            <span>volt<span class="marca-claro">track</span><small>EDICIÓN DAW</small></span>
+        </a>
+        <nav class="menu" aria-label="Navegación principal">
+            <a href="#resumen">Resumen</a>
+            <a href="#nueva-recarga">Nueva recarga</a>
+            <a href="#historial">Historial</a>
+        </nav>
+        <span class="estado"><span class="pulso"></span> Panel activo</span>
+    </header>
+
+    <main>
+        <section class="hero" id="resumen">
+            <div class="hero-texto">
+                <p class="antetitulo"><span class="raya"></span> TU PANEL DE ENERGÍA</p>
+                <h1>Controla cada <em>kilovatio.</em><br>Entiende cada euro.</h1>
+                <p class="subtitulo">Hola, <strong th:text="${alias}">Conductor</strong>. Registra las cargas de tu vehículo eléctrico y descubre cuánto consumes, dónde y a qué precio.</p>
+                <div class="hero-acciones">
+                    <a class="boton boton-principal" href="#nueva-recarga">+ Añadir recarga</a>
+                    <a class="boton boton-secundario" href="#historial">Ver historial <span aria-hidden="true">↗</span></a>
+                </div>
+            </div>
+            <div class="hero-ilustracion" aria-hidden="true">
+                <div class="anillo anillo-externo"></div><div class="anillo anillo-intermedio"></div>
+                <div class="circulo-energia"><span>ϟ</span></div>
+                <div class="globo globo-arriba">100% ELÉCTRICO</div>
+                <div class="globo globo-abajo">ENERGÍA INTELIGENTE</div>
+            </div>
+        </section>
+
+        <div th:if="${exito}" class="notificacion exito" role="status">
+            <span aria-hidden="true">✓</span> <span th:text="${exito}">Acción realizada</span>
+        </div>
+        <div th:if="${error}" class="notificacion error" role="alert">
+            <span aria-hidden="true">!</span> <span th:text="${error}">Ha ocurrido un error</span>
+        </div>
+
+        <section class="estadisticas" aria-label="Estadísticas del historial completo">
+            <article class="tarjeta-kpi">
+                <p class="kpi-label">ENERGÍA REGISTRADA <span class="kpi-icono">ϟ</span></p>
+                <p class="kpi-valor"><span th:text="${#numbers.formatDecimal(resumen.totalKwh, 1, 1, 'COMMA')}">0</span> <small>kWh</small></p>
+                <p class="kpi-pie">Suma de todas las cargas</p>
+            </article>
+            <article class="tarjeta-kpi">
+                <p class="kpi-label">GASTO ACUMULADO <span class="kpi-icono">€</span></p>
+                <p class="kpi-valor"><span th:text="${#numbers.formatDecimal(resumen.totalCoste, 1, 2, 'COMMA')}">0</span> <small>€</small></p>
+                <p class="kpi-pie">Calculado automáticamente</p>
+            </article>
+            <article class="tarjeta-kpi">
+                <p class="kpi-label">RECARGAS TOTALES <span class="kpi-icono">↗</span></p>
+                <p class="kpi-valor" th:text="${resumen.totalRecargas}">0</p>
+                <p class="kpi-pie">Sesión actual del navegador</p>
+            </article>
+            <article class="tarjeta-kpi tarjeta-kpi-destacada">
+                <p class="kpi-label">COSTE MEDIO POR CARGA <span class="kpi-icono">≈</span></p>
+                <p class="kpi-valor"><span th:text="${#numbers.formatDecimal(resumen.costeMedio, 1, 2, 'COMMA')}">0</span> <small>€</small></p>
+                <p class="kpi-pie">Promedio de tu historial</p>
+            </article>
+        </section>
+
+        <div th:if="${tieneEjemplos}" class="aviso-ejemplos">
+            <span aria-hidden="true">ⓘ</span>
+            <span>Estás viendo <strong>datos de ejemplo</strong> para probar la aplicación. Puedes añadir los tuyos o vaciar el historial.</span>
+            <form th:action="@{/reiniciar}" method="post" onsubmit="return confirm('¿Quieres eliminar todas las recargas?');">
+                <button type="submit" class="enlace-boton">Vaciar datos</button>
+            </form>
+        </div>
+
+        <div class="columnas">
+            <section class="panel formulario-panel" id="nueva-recarga">
+                <div class="seccion-encabezado">
+                    <div><p class="microtitulo">REGISTRO</p><h2>Nueva recarga</h2></div>
+                    <span class="contador-panel">01 / AÑADIR</span>
+                </div>
+                <p class="descripcion-panel">Añade una sesión de carga y calcularemos su coste al instante.</p>
+
+                <form th:action="@{/recargas}" method="post" id="form-recarga">
+                    <div class="campo"><label for="tipo">¿Dónde has cargado?</label>
+                        <div class="tipos">
+                            <label class="tipo-opcion"><input type="radio" name="tipo" value="casa" checked><span class="tipo-interior"><span class="tipo-icono">⌂</span><strong>En casa</strong><small>Sin costes fijos</small></span></label>
+                            <label class="tipo-opcion"><input type="radio" name="tipo" value="publica"><span class="tipo-interior"><span class="tipo-icono">ϟ</span><strong>Punto público</strong><small>Posible conexión</small></span></label>
+                        </div>
+                    </div>
+                    <div class="fila-campos">
+                        <div class="campo"><label for="fecha">Fecha</label><input id="fecha" type="date" name="fecha" th:value="${hoy}" th:attr="max=${hoy}" required></div>
+                        <div class="campo"><label for="energia">Energía (kWh)</label><input id="energia" name="energia" type="text" inputmode="decimal" placeholder="Ej. 35,5" maxlength="10" required></div>
+                    </div>
+                    <div class="fila-campos">
+                        <div class="campo"><label for="precio">Precio (€/kWh)</label><input id="precio" name="precio" type="text" inputmode="decimal" placeholder="Ej. 0,15" maxlength="10" required></div>
+                        <div class="campo"><label for="lugar">Lugar de carga</label><input id="lugar" name="lugar" type="text" placeholder="Ej. Mi garaje" maxlength="45" required></div>
+                    </div>
+                    <div class="campo oculto" id="campo-conexion"><label for="conexion">Tarifa fija de conexión (€) <span class="opcional">Opcional</span></label><input id="conexion" name="conexion" type="text" inputmode="decimal" value="0" maxlength="10"></div>
+                    <div class="estimacion"><div><span class="estimacion-icono">↗</span><span><small>COSTE ESTIMADO</small><strong>Vista previa de esta recarga</strong></span></div><span class="estimacion-precio" id="coste-preview" aria-live="polite">0,00 €</span></div>
+                    <button class="boton boton-principal boton-completo" type="submit">+ Registrar recarga <span>→</span></button>
+                </form>
+            </section>
+
+            <section class="panel grafica-panel" id="semana">
+                <div class="seccion-encabezado">
+                    <div><p class="microtitulo">ANÁLISIS DE CONSUMO</p><h2>Últimos 7 días</h2></div>
+                    <span class="contador-panel">02 / MATRIZ</span>
+                </div>
+                <p class="descripcion-panel">Comparativa de kWh cargados en casa y en puntos públicos. La gráfica sale de una matriz <code>double[7][2]</code>.</p>
+                <div class="leyenda"><span><i class="punto casa"></i> Casa</span><span><i class="punto publica"></i> Pública</span></div>
+                <div class="area-grafica" aria-label="Gráfica de consumo de los últimos siete días">
+                    <div class="lineas-fondo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                    <div th:each="fila : ${semana}" class="grupo-barras"
+                         th:attr="aria-label=|${fila.dia}: ${fila.casaKwh} kWh casa, ${fila.publicaKwh} kWh pública|">
+                        <div class="barras"><div class="barra barra-casa" th:style="|height: ${fila.alturaCasa}%;|" th:title="|Casa: ${fila.casaKwh} kWh|"></div><div class="barra barra-publica" th:style="|height: ${fila.alturaPublica}%;|" th:title="|Pública: ${fila.publicaKwh} kWh|"></div></div>
+                        <span class="etiqueta-dia" th:text="${fila.dia}">lun 16</span>
+                    </div>
+                </div>
+                <div class="grafica-pie"><span>◉ Actualización automática</span><span>7 días · 2 categorías</span></div>
+                <div class="mini-ayuda"><strong>¿Cómo funciona?</strong> Cada fila de la matriz representa un día y las dos columnas corresponden a recargas domésticas y públicas.</div>
+            </section>
+        </div>
+
+        <section class="panel historial-panel" id="historial">
+            <div class="seccion-encabezado historial-encabezado">
+                <div><p class="microtitulo">TUS MOVIMIENTOS</p><h2>Historial de recargas</h2></div>
+                <span class="contador-panel" th:text="|${acciones} acciones en esta sesión|">0 acciones en esta sesión</span>
+            </div>
+            <div class="historial-herramientas">
+                <form th:action="@{/}" method="get" class="form-busqueda">
+                    <label class="visually-hidden" for="buscar">Buscar recargas</label>
+                    <input id="buscar" type="search" name="buscar" placeholder="⌕  Buscar lugar o tipo..." th:value="${buscar}">
+                    <label class="visually-hidden" for="orden">Ordenar recargas</label>
+                    <select id="orden" name="orden" aria-label="Ordenar recargas" onchange="this.form.submit()">
+                        <option value="recientes" th:selected="${orden == 'recientes'}">Más recientes</option>
+                        <option value="antiguas" th:selected="${orden == 'antiguas'}">Más antiguas</option>
+                        <option value="coste" th:selected="${orden == 'coste'}">Mayor coste</option>
+                        <option value="energia" th:selected="${orden == 'energia'}">Más energía</option>
+                    </select>
+                    <button type="submit" class="boton-buscar">Buscar</button>
+                </form>
+                <form th:if="${!tieneEjemplos and resumen.totalRecargas > 0}" th:action="@{/reiniciar}" method="post" onsubmit="return confirm('¿Quieres borrar todos los datos?');">
+                    <button class="limpiar" type="submit">Vaciar historial</button>
+                </form>
+            </div>
+            <div class="tabla-scroll">
+                <table>
+                    <thead><tr><th>FECHA</th><th>LUGAR</th><th>TIPO</th><th>ENERGÍA</th><th>PRECIO/kWh</th><th>COSTE FINAL</th><th>ACCIONES</th></tr></thead>
+                    <tbody>
+                        <tr th:each="recarga : ${recargas}">
+                            <td class="fecha-tabla" th:text="${#temporals.format(recarga.fecha, 'dd/MM/yyyy')}">20/11/2026</td>
+                            <td><span class="lugar-nombre" th:text="${recarga.lugar}">Mi garaje</span><span th:if="${recarga.ejemplo}" class="demo-badge">EJEMPLO</span></td>
+                            <td><span class="etiqueta-tipo" th:classappend="${recarga.tipoClave == 'casa'} ? ' etiqueta-casa' : ' etiqueta-publica'" th:text="${recarga.tipo}">Doméstica</span></td>
+                            <td class="celda-numero" th:text="|${#numbers.formatDecimal(recarga.energiaKwh, 1, 1, 'COMMA')} kWh|">32 kWh</td>
+                            <td class="celda-numero" th:text="|${#numbers.formatDecimal(recarga.precioKwh, 1, 2, 'COMMA')} €|">0,15 €</td>
+                            <td class="coste-tabla" th:text="|${#numbers.formatDecimal(recarga.coste, 1, 2, 'COMMA')} €|">4,80 €</td>
+                            <td><form th:action="@{/recargas/{id}/eliminar(id=${recarga.id})}" method="post" onsubmit="return confirm('¿Eliminar esta recarga?');"><button type="submit" class="boton-eliminar" th:attr="aria-label=|Eliminar recarga de ${recarga.lugar}|" title="Eliminar recarga">✕</button></form></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(recargas)}"><td colspan="7" class="vacio"><span>ϟ</span><strong>No hay recargas para mostrar</strong><p>Prueba otra búsqueda o registra una nueva recarga.</p></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="pie">
+            <div><strong>ϟ VOLTTRACK</strong><span>Proyecto web · 2.º DAW · Spring Boot + Thymeleaf</span></div>
+            <form th:action="@{/personalizar}" method="post" class="form-alias">
+                <label for="alias">¿Cómo quieres que te llamemos?</label>
+                <input id="alias" type="text" name="alias" minlength="2" maxlength="20" th:value="${alias == 'Conductor' ? '' : alias}" placeholder="Tu apodo" required>
+                <button type="submit">Guardar cookie</button>
+            </form>
+        </footer>
+        <div class="nota-datos">Los datos de las recargas se guardan en tu sesión de navegador, no en una base de datos. El apodo se guarda mediante cookie durante 30 días.</div>
+    </main>
+</div>
+</body>
+</html>
